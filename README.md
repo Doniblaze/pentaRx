@@ -1,35 +1,78 @@
-# PentaRx
+# PentaRx — Real-Time AI Flock Video Health Scanner
 
-PentaRx opens the phone’s rear camera so a farmer can scan the flock like a video. Tap **Scan flock** and pan slowly across the pen—on-device AI detects and tracks each chicken in view, automatically snaps the sharpest close-up of every bird it sees, and records where to find it in the frame. **Upload video / photo** also works with recorded clips or still images.
+**TCC Hackathon 2026 Entry** (*Theme: "Solve Local Problems with Global Solutions"*)
 
-When you tap **Finish & check**, PentaRx screens each captured bird for visible warning signs (such as facial swelling, ruffled feathers or a drooping wing), summarizes what was noticed across the flock, and highlights each bird’s exact position in the pen alongside its close-up image so you can locate it quickly. Visual checks cannot establish that a bird is healthy or diagnose a disease. Contact a poultry vet promptly if any bird seems sick, even if no obvious signs are reported. See [USDA’s guide to spotting illness in poultry](https://www.aphis.usda.gov/livestock-poultry-disease/avian/defend-the-flock/how-to-spot-sickness).
+## Team
 
-## Run locally
+- **Donald Bassey** ([@Doniblaze](https://github.com/Doniblaze)) — Solo Builder
 
-Use Node.js 22 or newer and npm. From the project directory in PowerShell, run
+---
+
+## The Local Problem & Global Solution
+
+Across **Calabar, Cross River State, and Nigeria**, smallholder and backyard poultry farmers face devastating flock losses when infectious or physical conditions start in one or two chickens and spread across the pen before anyone notices. Inside an active coop of moving birds, early visible warning signs—facial swelling, eye or nasal discharge, discolored comb/wattles, drooping wings, hunched posture, ruffled feathers, or leg swelling—are easy to miss, and immediate on-site poultry veterinary visits are often scarce or expensive. Even when a farmer spots something unusual, re-locating that exact hen among dozens of look-alike birds is difficult.
+
+**PentaRx** turns any smartphone into an offline-capable flock video scanner:
+1. **Scan like a video:** Open the phone’s rear camera, tap **Scan flock**, and pan slowly across the pen (or upload a recorded flock video or photo).
+2. **Automatic on-device bird capture:** An in-browser AI detector tracks each chicken in real time, automatically snaps and upgrades the sharpest close-up crop of every bird it sees, and saves the wider pen frame showing where that bird stood—without ever uploading raw video.
+3. **Per-bird observations & pen locator:** PentaRx screens all captured birds for visible warning signs, summarizes findings across the flock, and highlights each chicken’s exact position in the pen (**Locate in pen**) alongside its close-up photo so the farmer can find the bird immediately, isolate it if needed, and share the photo with a poultry vet.
+
+> **Veterinary safety note:** Visual checks cannot establish that a bird is healthy or diagnose a disease. Contact a poultry vet promptly if any bird seems sick, even if no obvious warning signs are reported. See [USDA’s guide to spotting illness in poultry](https://www.aphis.usda.gov/livestock-poultry-disease/avian/defend-the-flock/how-to-spot-sickness).
+
+---
+
+## Features Built During the Sprint (Dec 14–16, 2026)
+
+- **Rear-Camera Live Video Flock Scanner (`src/camera.ts`, `src/App.tsx`):** Defaults to the phone’s rear (`environment`) camera with front/back camera switching, native mobile video capture fallback, and video/photo upload support.
+- **On-Device Multi-Bird Detection & Motion Tracking (`src/detect.worker.ts`, `src/flock.ts`, `src/scan.ts`):** Runs MediaPipe `EfficientDet-Lite2` inside a Web Worker to detect birds frame-by-frame on the device, tracks individuals across motion (`FlockTracker`), scores sharpness/framing quality, and stores up to 50 unique bird crops + wide locator scenes per scan pass.
+- **Interactive Chicken Locator (`src/App.tsx`, `src/styles.css`):** Spotlights the selected bird’s bounding box and position label (e.g., `Bird #3 · Lower left · 00:06`) inside the wider pen view, with clickable markers for neighboring birds in the same frame, a picture-in-picture close-up inset, a **Close-up** toggle, and a color-coded filmstrip.
+- **Concurrent Multi-Bird Health Screening & Summary (`src/Insights.tsx`, `src/screening.ts`, `api/check.ts`):** Screens all captured birds with bounded concurrency, prioritizes birds showing warning signs at the top, and enforces a strict allowlist of visible observation codes so unverified free-form diagnoses or treatment claims are never shown.
+- **Secure, Low-Bandwidth Offline PWA (`sw.js`, `vite.config.ts`, `tests/`):** Installable mobile Progressive Web App with asset-hashed service worker caching, EXIF/location stripping via canvas re-encoding, strict JPEG byte validation, and 20 automated Vitest unit tests covering camera streams, flock tracking, and API security.
+
+---
+
+## AI Tools Used (Hackathon Disclosure)
+
+### Runtime AI inside PentaRx
+- **Google MediaPipe Tasks Vision (`@mediapipe/tasks-vision` + `EfficientDet-Lite2` TFLite):** Runs locally in a browser Web Worker (`src/detect.worker.ts`) for real-time bird detection on live camera and video frames without internet or API cost.
+- **OpenRouter Multimodal Vision API (`openai/gpt-4.1-mini` by default, configurable via `OPENROUTER_MODEL`):** Invoked by the serverless backend (`api/check.ts`) using strict JSON Schema structured outputs to inspect each cropped chicken photo for visible warning signs.
+
+### Development AI tools used during building
+- **Google Antigravity (Gemini) & AI coding assistants:** Used during the sprint for wiring the multi-bird video scan UI and locator overlay, TypeScript type-checking, writing unit tests, and structuring documentation.
+- **Built-in ImageGen tool:** Used to generate the idle-screen editorial hen framing illustration (`public/framing.webp`; full prompt documented below).
+
+---
+
+## Run Locally
+
+Use Node.js 22 or newer and npm. From the project directory in PowerShell, run:
 
 ```powershell
 npm ci
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
 
-Set `OPENROUTER_API_KEY` in `.env.local` using an [OpenRouter API key](https://openrouter.ai/keys). Keep this file private. Start or restart the server with `npm run dev` and open [localhost](http://localhost:5173/).
+Set `OPENROUTER_API_KEY` in `.env.local` using an [OpenRouter API key](https://openrouter.ai/keys). Keep this file private. Start or restart the server with `npm run dev` and open [http://localhost:5173/](http://localhost:5173/).
 
-The camera and photo review work without a key. With a key, the server sends the selected JPEG to [GPT-4.1 mini](https://openrouter.ai/openai/gpt-4.1-mini) via OpenRouter. To change it, set `OPENROUTER_MODEL` to a model supporting both [image inputs](https://openrouter.ai/docs/guides/overview/multimodal/image-understanding) and [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs). An unavailable model or invalid response yields an error.
+Live bird detection and capture work offline without an API key. With a key, `/api/check` sends each captured bird JPEG to [GPT-4.1 mini](https://openrouter.ai/openai/gpt-4.1-mini) via OpenRouter. To change models, set `OPENROUTER_MODEL` to any model supporting both [image inputs](https://openrouter.ai/docs/guides/overview/multimodal/image-understanding) and [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
 
-## Install on a phone
+## Deploy & Install on a Phone
 
-Deploy the project root to Vercel with the Vite preset and set the same server environment variables there. The app needs both the built frontend and the Node function at `/api/check`. A static upload of `dist` alone cannot check photos. For a public deployment, set a spending cap for the key and rate limits or access controls at the host. This project does not include user accounts.
+Deploy the project root to **Vercel** with the **Vite** preset and set `OPENROUTER_API_KEY` (and optional `OPENROUTER_MODEL`) in Vercel Environment Variables. The app uses both the built Vite frontend and the Node serverless function at `/api/check`. For a public deployment, set a spending cap on your OpenRouter key.
 
-Open the HTTPS address in the phone’s browser and allow camera access. [Live camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) requires a secure context. Tap **Install app** or use **Share → Add to Home Screen** in Safari.
+Open the HTTPS address in your phone’s browser and allow camera access ([live camera access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) requires HTTPS). Tap **Install app** or use **Share → Add to Home Screen** in Safari. After the first online load, the service worker caches the app shell and on-device detector so scanning works even in pens with spotty reception; reconnect to run the cloud health check on captured birds.
 
-After the first online production load, the service worker caches the interface for offline use. The camera works locally. Keep the page open to retain the selected image while reconnecting. Analysis needs internet access.
+## Data Privacy & Testing
 
-## Data and testing
+The browser resizes each bird crop and strips EXIF/location metadata before submission. Raw video and audio never leave your device, and PentaRx does not persist a server-side photo history. Only captured bird crops are sent to `/api/check` (and OpenRouter’s configured model provider) when checked.
 
-The browser resizes the photo and removes metadata before submission. PentaRx keeps the current photo in memory and does not save a photo history. Only tapping **Check photo** or **Try again** sends an image to the server and, if configured, OpenRouter and its model provider. Their data policies apply. Video and audio are never uploaded.
+Run automated and production verification checks with:
 
-Run `npm test` for automated checks with controlled camera and AI responses. Run `npm run build` and `npm run preview` to test the production app locally. To verify a live deployment, check a clear photo of a real chicken, an obscured photo and an unrelated image. These software checks do not measure clinical accuracy.
+```powershell
+npm test
+npm run build
+npm run preview
+```
 
 <details>
 <summary>Framing illustration and generation prompt</summary>
