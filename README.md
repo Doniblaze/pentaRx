@@ -2,6 +2,9 @@
 
 **TCC Hackathon 2026 Entry** (*Theme: "Solve Local Problems with Global Solutions"*)
 
+- **Live Deployed App:** [https://penta-rx.vercel.app](https://penta-rx.vercel.app)
+- **Repository:** [https://github.com/Doniblaze/pentaRx](https://github.com/Doniblaze/pentaRx)
+
 ## Team
 
 - **Donald Bassey** ([@Doniblaze](https://github.com/Doniblaze)) — Solo Builder

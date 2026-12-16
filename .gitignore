@@ -7,3 +7,7 @@ dist
 .npm-cache
 .vercel
 scan-qa.html
+demo_video
+*.mp4
+*.aac
+*.wav
